@@ -27,13 +27,18 @@
 <div id="msg"></div>
 <div id="help">WASD move • Mouse look • Click snipe • Hold right-click zoom • Shift run</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 let scene,camera,renderer,player,keys=[],targets=[],walls=[],enemies=[],door,level=1,got=0,need=1,started=false,hp=100;
 let marsDust,marsPlanet;
 let yaw=0,pitch=0,vel={x:0,z:0};
 const keysDown={};
 function msg(t,ms=1800){const m=document.getElementById('msg');m.textContent=t;setTimeout(()=>{if(m.textContent===t)m.textContent='';},ms);}
+let keyModel=null,keyLoader=new THREE.GLTFLoader();
+keyLoader.load('key.glb',g=>{keyModel=g.scene;},undefined,e=>console.log('key.glb failed, using backup key',e));
 function makeKeyMesh(){
+  if(keyModel){const k=keyModel.clone();k.scale.set(1.4,1.4,1.4);
+    const glow=new THREE.PointLight(0xff2200,1.2,6);glow.position.set(0,1.2,0);k.add(glow);k.userData.glow=glow;return k;}
   const g=new THREE.Group();
   const mat=new THREE.MeshStandardMaterial({color:0xffd23f,metalness:.8,roughness:.25,emissive:0xff2200});
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.35,.12,10,20),mat);ring.position.y=1.6;g.add(ring);
