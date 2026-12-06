@@ -16,8 +16,8 @@
 </head>
 <body>
 <div id="start">
-  <h1>🔑 KEY SNIPER 3D 🎯</h1>
-  <p>90 levels! Snipe the targets, grab the golden keys, reach the door!</p>
+  <h1>🔑 KEY SNIPER 3D: MARS 👽</h1>
+  <p>90 levels on MARS! Snipe the targets, grab the EVIL golden keys, reach the door!</p>
   <p>WASD move • Mouse look • Click = snipe • Right-click hold = zoom • Shift = run</p>
   <button id="playBtn">PLAY</button>
   <p style="font-size:12px;opacity:.7">made by coolboy354059 + Muse 🐸</p>
@@ -34,11 +34,12 @@ const keysDown={};
 function msg(t,ms=1800){const m=document.getElementById('msg');m.textContent=t;setTimeout(()=>{if(m.textContent===t)m.textContent='';},ms);}
 function makeKeyMesh(){
   const g=new THREE.Group();
-  const mat=new THREE.MeshStandardMaterial({color:0xffd23f,metalness:.8,roughness:.25,emissive:0x664400});
+  const mat=new THREE.MeshStandardMaterial({color:0xffd23f,metalness:.8,roughness:.25,emissive:0xff2200});
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.35,.12,10,20),mat);ring.position.y=1.6;g.add(ring);
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,1.1,10),mat);stem.position.y=.75;g.add(stem);
   const tooth=new THREE.Mesh(new THREE.BoxGeometry(.3,.18,.15),mat);tooth.position.set(.18,.35,0);g.add(tooth);
-  const eyeMat=new THREE.MeshBasicMaterial({color:0x111111});
+  // evil red eyes on the keys 👹
+  const eyeMat=new THREE.MeshBasicMaterial({color:0xff0000});
   const e1=new THREE.Mesh(new THREE.SphereGeometry(.06,8,8),eyeMat);e1.position.set(-.13,1.7,.32);g.add(e1);
   const e2=e1.clone();e2.position.x=.13;g.add(e2);
   return g;
@@ -93,12 +94,12 @@ function buildLevel(lv){
   msg('LEVEL '+lv+' — grab '+need+' key(s), snipe '+nTgt+' targets!');
 }
 function init(){
-  scene=new THREE.Scene();scene.background=new THREE.Color(0x87b5e5);scene.fog=new THREE.Fog(0x87b5e5,30,90);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xd35400);scene.fog=new THREE.Fog(0xd35400,30,90);
   camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);
   renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
   scene.add(new THREE.AmbientLight(0xffffff,.6));
   const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(20,30,10);scene.add(sun);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x4caf50}));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0xc0392b}));
   ground.rotation.x=-Math.PI/2;scene.add(ground);
   // player: froggy-style blocky hero (red, like Froggy!)
   player=new THREE.Group();
