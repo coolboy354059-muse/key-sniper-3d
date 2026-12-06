@@ -16,13 +16,16 @@
 </head>
 <body>
 <div id="start">
-  <h1>🔑 KEY SNIPER 3D: MARS 👽</h1>
-  <p>90 levels on MARS! Snipe the targets, grab the EVIL golden keys, reach the door!</p>
+  <h1>🔑 THE 2011 JUPITER INCIDENT 👽</h1>
+  <img src="keis-jupiter.jpg" alt="The Keis on Jupiter" style="width:280px;border-radius:16px;border:3px solid #ffd23f">
+  <p>2011. Astronauts CaseOh, IShowSpeed and KreekCraft land on Jupiter...</p>
+  <p>...and the KEIS wake up. Giant evil key monsters with human faces, chanting "KEYS, KEYS, KEYS, O ALGO!"</p>
+  <p>The Keis are coming! Snipe them, grab the keys, survive 90 levels!</p>
   <p>WASD move • Mouse look • Click = snipe • Right-click hold = zoom • Shift = run</p>
   <button id="playBtn">PLAY</button>
   <p style="font-size:12px;opacity:.7">made by coolboy354059 + Muse 🐸</p>
 </div>
-<div id="hud">📍 MARS 👽<br>Level <span id="lvl">1</span>/90<br>Keys: <span id="keys">0</span>/<span id="need">1</span> 🔑<br>Targets left: <span id="tgt">0</span> 🎯<br>HP: <span id="hp">100</span> ❤️</div>
+<div id="hud">🪐 JUPITER 2011 👽<br>Level <span id="lvl">1</span>/90<br>Keys: <span id="keys">0</span>/<span id="need">1</span> 🔑<br>Targets left: <span id="tgt">0</span> 🎯<br>HP: <span id="hp">100</span> ❤️</div>
 <div id="cross">+</div>
 <div id="msg"></div>
 <div id="help">WASD move • Mouse look • Click snipe • Hold right-click zoom • Shift run</div>
@@ -84,17 +87,28 @@ function buildLevel(lv){
     m.position.set((Math.random()-.5)*(size-4),1.5+Math.random()*2.5,(Math.random()-.5)*(size-4));
     scene.add(m);targets.push({mesh:m,alive:true,phase:Math.random()*6.28});
   }
-  // enemies that chase and attack you!
+  // THE KEIS — giant evil key monsters with human faces, chanting "KEYS KEYS KEYS!"
   const nEnemy=Math.min(1+Math.floor(lv/5),10);
   for(let i=0;i<nEnemy;i++){
-    const g=new THREE.Group();
-    const b=new THREE.Mesh(new THREE.BoxGeometry(.9,1.1,.6),new THREE.MeshStandardMaterial({color:0x7b1fa2}));b.position.y=1;g.add(b);
-    const h=new THREE.Mesh(new THREE.BoxGeometry(.7,.6,.6),new THREE.MeshStandardMaterial({color:0x4a148c}));h.position.y=1.9;g.add(h);
-    const eyeM=new THREE.MeshBasicMaterial({color:0xff0000});
-    [-.16,.16].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),eyeM);e.position.set(x,1.95,.32);g.add(e);});
+    let g;
+    if(keyModel){g=keyModel.clone();g.scale.set(3.2,3.2,3.2);
+      // human face on the giant key
+      const face=new THREE.Mesh(new THREE.SphereGeometry(.35,16,16),new THREE.MeshStandardMaterial({color:0xffd9b3,emissive:0x331100}));
+      face.position.set(0,1.5,.3);g.add(face);
+      const eyeM=new THREE.MeshBasicMaterial({color:0x000000});
+      [-.13,.13].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.05,8,8),eyeM);e.position.set(x,1.58,.62);g.add(e);});
+      const mouth=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,.05),new THREE.MeshBasicMaterial({color:0x330000}));
+      mouth.position.set(0,1.38,.62);g.add(mouth);
+    } else {
+      g=new THREE.Group();
+      const b=new THREE.Mesh(new THREE.BoxGeometry(.9,1.1,.6),new THREE.MeshStandardMaterial({color:0x7b1fa2}));b.position.y=1;g.add(b);
+      const h=new THREE.Mesh(new THREE.BoxGeometry(.7,.6,.6),new THREE.MeshStandardMaterial({color:0x4a148c}));h.position.y=1.9;g.add(h);
+      const eyeM=new THREE.MeshBasicMaterial({color:0xff0000});
+      [-.16,.16].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),eyeM);e.position.set(x,1.95,.32);g.add(e);});
+    }
     g.position.set((Math.random()-.5)*(size-8),0,(Math.random()-.5)*(size-8));
     if(g.position.distanceTo(new THREE.Vector3(0,0,size/2-4))<8)g.position.x+=12;
-    scene.add(g);enemies.push({mesh:g,alive:true,hp:2,speed:2.2+Math.random()*1.5+lv*.02,cool:0});
+    scene.add(g);enemies.push({mesh:g,alive:true,hp:2,speed:2.2+Math.random()*1.5+lv*.02,cool:0,chant:Math.random()*5});
   }
   // exit door
   door=new THREE.Mesh(new THREE.BoxGeometry(2.4,3.6,.4),new THREE.MeshStandardMaterial({color:0x22cc66,emissive:0x004422}));
@@ -107,23 +121,31 @@ function buildLevel(lv){
   msg('LEVEL '+lv+' — grab '+need+' key(s), snipe '+nTgt+' targets!');
 }
 function init(){
-  scene=new THREE.Scene();scene.background=new THREE.Color(0xd35400);scene.fog=new THREE.Fog(0xd35400,30,90);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x1a0b2e);scene.fog=new THREE.Fog(0x1a0b2e,30,100);
   camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);
   renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
   scene.add(new THREE.AmbientLight(0xffffff,.6));
   const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(20,30,10);scene.add(sun);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0xc0392b}));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x8a8f98}));
   ground.rotation.x=-Math.PI/2;scene.add(ground);
-  // big red Mars planet hanging in the sky
-  marsPlanet=new THREE.Mesh(new THREE.SphereGeometry(14,24,24),new THREE.MeshStandardMaterial({color:0xe74c3c,emissive:0x550000}));
-  marsPlanet.position.set(-70,55,-120);scene.add(marsPlanet);
+  // JUPITER hanging in the sky — banded gas giant with the Great Red Spot
+  const jup=new THREE.Group();
+  const jupTex=new THREE.TextureLoader().load('keis-jupiter.jpg');
+  const jBody=new THREE.Mesh(new THREE.SphereGeometry(18,32,32),new THREE.MeshStandardMaterial({map:jupTex,emissive:0x331100}));
+  jup.add(jBody);
+  const bandCols=[0xb08d5a,0xe8c9a0,0xa67c52,0xf0d8b0,0x8f6b45];
+  bandCols.forEach((c,i)=>{const band=new THREE.Mesh(new THREE.TorusGeometry(18.05,.55,8,64),new THREE.MeshStandardMaterial({color:c}));
+    band.rotation.x=Math.PI/2;band.position.y=-8+i*3.4;jup.add(band);});
+  const spot=new THREE.Mesh(new THREE.SphereGeometry(3.2,16,16),new THREE.MeshStandardMaterial({color:0xc0392b,emissive:0x440000}));
+  spot.position.set(8,-3,16);spot.scale.set(1.6,.8,.6);jup.add(spot);
+  jup.position.set(-70,55,-120);scene.add(jup);marsPlanet=jup;
   const marsMoon=new THREE.Mesh(new THREE.SphereGeometry(3,16,16),new THREE.MeshStandardMaterial({color:0xd5d8dc,emissive:0x222222}));
   marsMoon.position.set(60,40,-110);scene.add(marsMoon);
-  // Mars dust particles drifting in the wind
+  // stars + space dust drifting
   const dustCount=350,dustPos=new Float32Array(dustCount*3);
   for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*120;dustPos[i*3+1]=Math.random()*15+.5;dustPos[i*3+2]=(Math.random()-.5)*120;}
   const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
-  marsDust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xff9966,size:.35,transparent:true,opacity:.8}));
+  marsDust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xffffff,size:.3,transparent:true,opacity:.9}));
   scene.add(marsDust);
   // player: froggy-style blocky hero (red, like Froggy!)
   player=new THREE.Group();
@@ -204,6 +226,8 @@ function animate(){
     targets.forEach(tg=>{if(tg.alive)tg.mesh.position.y+=Math.sin(t*2+tg.phase)*.005;});
     // enemies chase + attack you!
     enemies.forEach(en=>{if(!en.alive)return;
+      en.chant-=0.016;
+      if(en.chant<=0){en.chant=6+Math.random()*6;msg('🔑 "KEYS, KEYS, KEYS, O ALGO!" 👹',1600);}
       const d=en.mesh.position.distanceTo(player.position);
       const dir=new THREE.Vector3().subVectors(player.position,en.mesh.position);dir.y=0;dir.normalize();
       if(d>1.4){en.mesh.position.addScaledVector(dir,en.speed*.016);en.mesh.lookAt(player.position.x,0,player.position.z);}
