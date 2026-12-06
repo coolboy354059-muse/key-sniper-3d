@@ -22,13 +22,14 @@
   <button id="playBtn">PLAY</button>
   <p style="font-size:12px;opacity:.7">made by coolboy354059 + Muse 🐸</p>
 </div>
-<div id="hud">Level <span id="lvl">1</span>/90<br>Keys: <span id="keys">0</span>/<span id="need">1</span> 🔑<br>Targets left: <span id="tgt">0</span> 🎯<br>HP: <span id="hp">100</span> ❤️</div>
+<div id="hud">📍 MARS 👽<br>Level <span id="lvl">1</span>/90<br>Keys: <span id="keys">0</span>/<span id="need">1</span> 🔑<br>Targets left: <span id="tgt">0</span> 🎯<br>HP: <span id="hp">100</span> ❤️</div>
 <div id="cross">+</div>
 <div id="msg"></div>
 <div id="help">WASD move • Mouse look • Click snipe • Hold right-click zoom • Shift run</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 let scene,camera,renderer,player,keys=[],targets=[],walls=[],enemies=[],door,level=1,got=0,need=1,started=false,hp=100;
+let marsDust,marsPlanet;
 let yaw=0,pitch=0,vel={x:0,z:0};
 const keysDown={};
 function msg(t,ms=1800){const m=document.getElementById('msg');m.textContent=t;setTimeout(()=>{if(m.textContent===t)m.textContent='';},ms);}
@@ -42,6 +43,13 @@ function makeKeyMesh(){
   const eyeMat=new THREE.MeshBasicMaterial({color:0xff0000});
   const e1=new THREE.Mesh(new THREE.SphereGeometry(.06,8,8),eyeMat);e1.position.set(-.13,1.7,.32);g.add(e1);
   const e2=e1.clone();e2.position.x=.13;g.add(e2);
+  // angry eyebrows (evil!)
+  const browMat=new THREE.MeshBasicMaterial({color:0x111111});
+  const b1=new THREE.Mesh(new THREE.BoxGeometry(.2,.05,.05),browMat);b1.position.set(-.13,1.82,.33);b1.rotation.z=-.4;g.add(b1);
+  const b2=b1.clone();b2.position.x=.13;b2.rotation.z=.4;g.add(b2);
+  // menacing red glow around the key
+  const glow=new THREE.PointLight(0xff2200,1.2,6);glow.position.set(0,1.2,0);g.add(glow);
+  g.userData.glow=glow;
   return g;
 }
 function buildLevel(lv){
@@ -59,11 +67,11 @@ function buildLevel(lv){
     if(Math.abs(w.position.x)<4&&Math.abs(w.position.z)<4)w.position.x+=8;
     scene.add(w);walls.push(w);
   }
-  // golden keys
+  // golden keys (EVIL — they float and dodge you!)
   for(let i=0;i<need;i++){
     const m=makeKeyMesh();
-    m.position.set((Math.random()-.5)*(size-6),0,(Math.random()-.5)*(size-6));
-    scene.add(m);keys.push({mesh:m,taken:false});
+    m.position.set((Math.random()-.5)*(size-6),1.0,(Math.random()-.5)*(size-6));
+    scene.add(m);keys.push({mesh:m,taken:false,baseY:1.0,phase:Math.random()*6.28,dodgeCool:0});
   }
   // sniper targets (floating orbs)
   for(let i=0;i<nTgt;i++){
@@ -101,6 +109,17 @@ function init(){
   const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(20,30,10);scene.add(sun);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0xc0392b}));
   ground.rotation.x=-Math.PI/2;scene.add(ground);
+  // big red Mars planet hanging in the sky
+  marsPlanet=new THREE.Mesh(new THREE.SphereGeometry(14,24,24),new THREE.MeshStandardMaterial({color:0xe74c3c,emissive:0x550000}));
+  marsPlanet.position.set(-70,55,-120);scene.add(marsPlanet);
+  const marsMoon=new THREE.Mesh(new THREE.SphereGeometry(3,16,16),new THREE.MeshStandardMaterial({color:0xd5d8dc,emissive:0x222222}));
+  marsMoon.position.set(60,40,-110);scene.add(marsMoon);
+  // Mars dust particles drifting in the wind
+  const dustCount=350,dustPos=new Float32Array(dustCount*3);
+  for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*120;dustPos[i*3+1]=Math.random()*15+.5;dustPos[i*3+2]=(Math.random()-.5)*120;}
+  const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+  marsDust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xff9966,size:.35,transparent:true,opacity:.8}));
+  scene.add(marsDust);
   // player: froggy-style blocky hero (red, like Froggy!)
   player=new THREE.Group();
   const body=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.5),new THREE.MeshStandardMaterial({color:0xe53935}));body.position.y=.9;player.add(body);
@@ -155,10 +174,27 @@ function animate(){
     const back=new THREE.Vector3(Math.sin(yaw)*6,3.2-pitch*3,Math.cos(yaw)*6);
     camera.position.copy(player.position).add(back);
     camera.lookAt(player.position.x-Math.sin(yaw)*10,1.7+pitch*6,player.position.z-Math.cos(yaw)*10);
-    // key pickup
-    keys.forEach(k=>{if(!k.taken){k.mesh.rotation.y+=.03;k.mesh.position.y=Math.sin(t*2)*.15;
-      if(player.position.distanceTo(k.mesh.position)<1.8){k.taken=true;scene.remove(k.mesh);got++;
-        document.getElementById('keys').textContent=got;msg('KEY GOT! 🔑 '+got+'/'+need,1200);}}});
+    // evil keys: float menacingly, glow red, and DODGE the player!
+    keys.forEach(k=>{if(!k.taken){
+      k.mesh.rotation.y+=.03;
+      k.mesh.rotation.z=Math.sin(t*1.5+k.phase)*.15; // sinister wobble
+      k.mesh.position.y=k.baseY+Math.sin(t*2+k.phase)*.35; // float up/down
+      k.mesh.userData.glow.intensity=1.0+Math.sin(t*4+k.phase)*.6; // pulsing red glow
+      k.dodgeCool-=.016;
+      const d=k.mesh.position.distanceTo(player.position);
+      if(d<4&&k.dodgeCool<=0){ // key dodges away!
+        const away=new THREE.Vector3().subVectors(k.mesh.position,player.position);away.y=0;
+        if(away.lengthSq()<.01)away.set(1,0,0);away.normalize();
+        k.mesh.position.addScaledVector(away,2.5);
+        k.mesh.position.x=Math.max(-60,Math.min(60,k.mesh.position.x));
+        k.mesh.position.z=Math.max(-60,Math.min(60,k.mesh.position.z));
+        k.dodgeCool=1.5;msg('The evil key DODGED you! 😈',900);
+      }
+      if(d<1.8){k.taken=true;scene.remove(k.mesh);got++;
+        document.getElementById('keys').textContent=got;msg('EVIL KEY GOT! 🔑 '+got+'/'+need,1200);}}});
+    // Mars dust drifts + planet slowly turns
+    if(marsDust){marsDust.rotation.y+=.0004;const p=marsDust.geometry.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i)+.008;if(x>60)x=-60;p.setX(i,x);}p.needsUpdate=true;}
+    if(marsPlanet)marsPlanet.rotation.y+=.001;
     // targets bob
     targets.forEach(tg=>{if(tg.alive)tg.mesh.position.y+=Math.sin(t*2+tg.phase)*.005;});
     // enemies chase + attack you!
