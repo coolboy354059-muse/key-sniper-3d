@@ -55,7 +55,7 @@ let yaw=0,pitch=0,vel={x:0,z:0};
 const keysDown={};
 function msg(t,ms=1800){const m=document.getElementById('msg');m.textContent=t;setTimeout(()=>{if(m.textContent===t)m.textContent='';},ms);}
 let keyModel=null,keyLoader=new THREE.GLTFLoader();
-keyLoader.load('key.glb',g=>{keyModel=g.scene;},undefined,e=>console.log('key.glb failed, using backup key',e));
+keyLoader.load('key.glb',g=>{keyModel=g.scene;if(typeof level!=='undefined')buildLevel(level);},undefined,e=>console.log('key.glb failed, using backup key',e));
 function makeKeyMesh(){
   if(keyModel){const k=keyModel.clone();k.scale.set(1.4,1.4,1.4);
     const glow=new THREE.PointLight(0xff2200,1.2,6);glow.position.set(0,1.2,0);k.add(glow);k.userData.glow=glow;return k;}
@@ -163,11 +163,14 @@ function buildLevel(lv){
       mouth.position.set(0,1.38,.62);g.add(mouth);
       const glow=new THREE.PointLight(0xff2200,1.0,10);glow.position.set(0,1.5,0);g.add(glow);
     } else {
-      g=new THREE.Group();
-      const b=new THREE.Mesh(new THREE.BoxGeometry(.9,1.1,.6),new THREE.MeshStandardMaterial({color:0x7b1fa2}));b.position.y=1;g.add(b);
-      const h=new THREE.Mesh(new THREE.BoxGeometry(.7,.6,.6),new THREE.MeshStandardMaterial({color:0x4a148c}));h.position.y=1.9;g.add(h);
-      const eyeM=new THREE.MeshBasicMaterial({color:0xff0000});
-      [-.16,.16].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.09,8,8),eyeM);e.position.set(x,1.95,.32);g.add(e);});
+      // fallback Kei: a BIG GOLD KEY (bow + shaft + teeth), never a box robot
+      g=makeKeyMesh();g.scale.set(3.2,3.2,3.2);
+      const face=new THREE.Mesh(new THREE.SphereGeometry(.35,16,16),new THREE.MeshStandardMaterial({color:0xffd9b3,emissive:0x331100,roughness:.6}));
+      face.position.set(0,1.6,.3);g.add(face);
+      const eyeM=new THREE.MeshBasicMaterial({color:0x000000});
+      [-.13,.13].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.05,8,8),eyeM);e.position.set(x,1.68,.62);g.add(e);});
+      const mouth=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,.05),new THREE.MeshBasicMaterial({color:0x330000}));
+      mouth.position.set(0,1.48,.62);g.add(mouth);
     }
     g.position.set((Math.random()-.5)*(size-8),0,(Math.random()-.5)*(size-8));
     if(g.position.distanceTo(new THREE.Vector3(0,0,size/2-4))<8)g.position.x+=12;
