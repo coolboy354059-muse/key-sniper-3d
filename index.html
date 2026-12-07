@@ -68,12 +68,12 @@ function buildLevel(lv){
   const nTgt=Math.min(2+Math.floor(lv/6),14);
   const size=40+Math.min(lv,30);
   // walls / blocks
-  const wallMat=new THREE.MeshStandardMaterial({color:0x3b4a7a});
+  const wallMat=new THREE.MeshStandardMaterial({color:0x4a5a8a,roughness:.35,metalness:.7});
   for(let i=0;i<6+lv%8;i++){
     const w=new THREE.Mesh(new THREE.BoxGeometry(2+Math.random()*4,2+Math.random()*3,2+Math.random()*4),wallMat);
     w.position.set((Math.random()-.5)*size,1,(Math.random()-.5)*size);
     if(Math.abs(w.position.x)<4&&Math.abs(w.position.z)<4)w.position.x+=8;
-    scene.add(w);walls.push(w);
+    w.castShadow=true;w.receiveShadow=true;scene.add(w);walls.push(w);
   }
   // golden keys (EVIL — they float and dodge you!)
   for(let i=0;i<need;i++){
@@ -83,7 +83,7 @@ function buildLevel(lv){
   }
   // sniper targets (floating orbs)
   for(let i=0;i<nTgt;i++){
-    const m=new THREE.Mesh(new THREE.SphereGeometry(.55,16,16),new THREE.MeshStandardMaterial({color:0xff3355,emissive:0x660011}));
+    const m=new THREE.Mesh(new THREE.SphereGeometry(.55,16,16),new THREE.MeshStandardMaterial({color:0xff3355,emissive:0xff0033,emissiveIntensity:1.2}));
     m.position.set((Math.random()-.5)*(size-4),1.5+Math.random()*2.5,(Math.random()-.5)*(size-4));
     scene.add(m);targets.push({mesh:m,alive:true,phase:Math.random()*6.28});
   }
@@ -121,12 +121,14 @@ function buildLevel(lv){
   msg('LEVEL '+lv+' — grab '+need+' key(s), snipe '+nTgt+' targets!');
 }
 function init(){
-  scene=new THREE.Scene();scene.background=new THREE.Color(0x1a0b2e);scene.fog=new THREE.Fog(0x1a0b2e,30,100);
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x1a0b2e);scene.fog=new THREE.Fog(0x1a0b2e,45,160);
   camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,200);
-  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
-  scene.add(new THREE.AmbientLight(0xffffff,.6));
-  const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(20,30,10);scene.add(sun);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x8a8f98}));
+  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xbfd9ff,0x332211,.9));scene.add(new THREE.AmbientLight(0xffffff,.35));
+  const sun=new THREE.DirectionalLight(0xfff2cc,1.2);sun.position.set(20,35,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;scene.add(sun);
+  const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d');gx.fillStyle='#3a3f4a';gx.fillRect(0,0,256,256);gx.strokeStyle='#565d6e';gx.lineWidth=4;gx.strokeRect(4,4,248,248);gx.fillStyle='#2c313c';gx.fillRect(0,0,256,8);gx.fillRect(0,0,8,256);
+  const gtex=new THREE.CanvasTexture(gc);gtex.wrapS=gtex.wrapT=THREE.RepeatWrapping;gtex.repeat.set(40,40);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({map:gtex,roughness:.7,metalness:.4}));ground.receiveShadow=true;
   ground.rotation.x=-Math.PI/2;scene.add(ground);
   // JUPITER hanging in the sky — banded gas giant with the Great Red Spot
   const jup=new THREE.Group();
@@ -138,7 +140,7 @@ function init(){
     band.rotation.x=Math.PI/2;band.position.y=-8+i*3.4;jup.add(band);});
   const spot=new THREE.Mesh(new THREE.SphereGeometry(3.2,16,16),new THREE.MeshStandardMaterial({color:0xc0392b,emissive:0x440000}));
   spot.position.set(8,-3,16);spot.scale.set(1.6,.8,.6);jup.add(spot);
-  jup.position.set(-70,55,-120);scene.add(jup);marsPlanet=jup;
+  jup.position.set(-45,38,-85);scene.add(jup);marsPlanet=jup;
   const marsMoon=new THREE.Mesh(new THREE.SphereGeometry(3,16,16),new THREE.MeshStandardMaterial({color:0xd5d8dc,emissive:0x222222}));
   marsMoon.position.set(60,40,-110);scene.add(marsMoon);
   // stars + space dust drifting
@@ -154,7 +156,7 @@ function init(){
   const eyeW=new THREE.MeshBasicMaterial({color:0xffffff});
   [-.18,.18].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),eyeW);e.position.set(x,1.85,.32);player.add(e);});
   const gun=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,1.2),new THREE.MeshStandardMaterial({color:0x222222}));gun.position.set(.45,1.2,.5);player.add(gun);
-  scene.add(player);
+  player.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(player);
   document.addEventListener('keydown',e=>keysDown[e.code]=true);
   document.addEventListener('keyup',e=>keysDown[e.code]=false);
   document.addEventListener('mousemove',e=>{if(document.pointerLockElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.2,Math.min(1.2,pitch));}});
