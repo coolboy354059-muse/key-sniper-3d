@@ -38,18 +38,18 @@
   <p>2011. Astronauts CaseOh, IShowSpeed and KreekCraft land on Jupiter...</p>
   <p>...and the KEIS wake up. Giant evil key monsters with human faces, chanting "KEYS, KEYS, KEYS, O ALGO!"</p>
   <p>The Keis are coming! Snipe them, grab the keys, survive 90 levels!</p>
-  <p>WASD move • Mouse look • Click = snipe • Right-click hold = zoom • Shift = run</p>
+  <p>WASD move • Mouse look • Click = snipe • Right-click hold = zoom • Shift = run • SPACE = JUMP 🪐</p>
   <button id="playBtn">▶ PLAY</button>
   <p style="font-size:12px;opacity:.7">made by coolboy354059 + Muse 🐸</p>
 </div>
 <div id="hud">🪐 <b>JUPITER 2011</b> 👽<br>Level <b><span id="lvl">1</span>/90</b><br>Keys: <b><span id="keys">0</span>/<span id="need">1</span></b> 🔑<br>Targets left: <b><span id="tgt">0</span></b> 🎯<br>HP: <b><span id="hp">100</span></b><div id="hpbar"><div id="hpfill"></div></div></div>
 <div id="cross"><span class="dot"></span><span class="l t"></span><span class="l b"></span><span class="l lf"></span><span class="l rt"></span></div>
 <div id="msg"></div>
-<div id="help">WASD move • Mouse look • Click snipe • Hold right-click zoom • Shift run</div>
+<div id="help">WASD move • Mouse look • Click snipe • Hold right-click zoom • Shift run • SPACE jump</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-let scene,camera,renderer,player,keys=[],targets=[],walls=[],enemies=[],door,level=1,got=0,need=1,started=false,hp=100;
+let scene,camera,renderer,player,keys=[],targets=[],walls=[],enemies=[],door,level=1,got=0,need=1,started=false,hp=100,jumpY=0,jumpV=0;
 let marsDust,marsPlanet,stars,muzzle,muzzleLight,shake=0,particles=[];
 let yaw=0,pitch=0,vel={x:0,z:0};
 const keysDown={};
@@ -317,9 +317,12 @@ function animate(){
     player.position.x=Math.max(-60,Math.min(60,player.position.x));
     player.position.z=Math.max(-60,Math.min(60,player.position.z));
     player.rotation.y=yaw+Math.PI;
+    // JUMP! (Space — low gravity on Jupiter station, so you jump high 🪐)
+    if(keysDown['Space']&&jumpY<=0){jumpV=9;jumpY=.01;keysDown['Space']=false;}
+    if(jumpY>0||jumpV!==0){jumpV-=.35;jumpY+=jumpV*.016;if(jumpY<=0){jumpY=0;jumpV=0;}}
     // walk bob
     const moving=(f!==0||s!==0);
-    player.position.y=1.7+(moving?Math.abs(Math.sin(t*10))*.08:Math.sin(t*2)*.02);
+    player.position.y=1.7+jumpY+(moving?Math.abs(Math.sin(t*10))*.08:Math.sin(t*2)*.02);
     // third person camera behind player (+ screen shake)
     const back=new THREE.Vector3(Math.sin(yaw)*6,3.2-pitch*3,Math.cos(yaw)*6);
     camera.position.copy(player.position).add(back);
